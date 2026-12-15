@@ -6,6 +6,9 @@ Um rastreador de hábitos feito com **React + TypeScript + Tailwind CSS v4 + Vit
 
 - **Marcar/desmarcar** os últimos 7 dias de cada hábito com um clique (hoje destacado).
 - Ver **progresso rumo à meta semanal** (dias/semana) e **sequência atual** 🔥 de cada hábito.
+- **Recorde pessoal** 🏆: maior sequência de dias consecutivos de cada hábito ao longo de todo o histórico.
+- **Editar a meta** de qualquer hábito na hora (seletor de 1–7 dias/semana), sem recriar o hábito.
+- **Ações rápidas**: “Marcar hoje em todos” e “Limpar semana” (apaga só os últimos 7 dias, mantém o histórico).
 - **Resumo geral da semana** com percentual concluído e barra de progresso acessível (`role="progressbar"`).
 - **Adicionar hábitos** personalizados (ícone, nome e meta) e **remover** os que não servem mais.
 - Tudo **persistido no `localStorage`** — os hábitos e marcações voltam na próxima visita.

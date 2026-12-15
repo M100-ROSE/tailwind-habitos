@@ -4,7 +4,11 @@ import {
   adicionarHabito,
   alternarEm,
   chaveData,
+  definirMeta,
   frequenciaNaJanela,
+  limparJanela,
+  maiorSequencia,
+  marcarDiaEmTodos,
   percentualMeta,
   removerHabito,
   resumoSemana,
@@ -90,5 +94,35 @@ describe('adicionar, remover e resumo', () => {
     const um = alternarEm(HABITOS_INICIAIS, 'programar', '2026-12-15')
     expect(resumoSemana(um, janela)).toEqual({ marcados: 1, possiveis: HABITOS_INICIAIS.length * 7 })
     expect(removerHabito(um, 'programar')).toHaveLength(HABITOS_INICIAIS.length - 1)
+  })
+})
+
+describe('recorde, meta editável e ações em massa', () => {
+  it('maior sequência considera o histórico inteiro, com quebras', () => {
+    const habito: Habito = {
+      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      registros: {
+        '2026-12-01': true, '2026-12-02': true, '2026-12-03': true,
+        '2026-12-10': true, '2026-12-11': true,
+      },
+    }
+    expect(maiorSequencia(habito)).toBe(3)
+    expect(maiorSequencia({ ...habito, registros: {} })).toBe(0)
+  })
+
+  it('definirMeta limita a 1–7 e não muta a lista original', () => {
+    expect(definirMeta(HABITOS_INICIAIS, 'programar', 99)[2]!.metaSemanal).toBe(7)
+    expect(definirMeta(HABITOS_INICIAIS, 'programar', 0)[2]!.metaSemanal).toBe(1)
+    expect(HABITOS_INICIAIS[2]!.metaSemanal).toBe(6)
+  })
+
+  it('marcarDiaEmTodos marca hoje em todos e limparJanela só apaga a janela', () => {
+    const marcados = marcarDiaEmTodos(HABITOS_INICIAIS, '2026-12-15')
+    expect(marcados.every((h) => h.registros['2026-12-15'])).toBe(true)
+
+    const comHistorico = marcarDiaEmTodos(marcados, '2026-11-01')
+    const limpos = limparJanela(comHistorico, ultimosDias(HOJE, 7))
+    expect(limpos.every((h) => !h.registros['2026-12-15'])).toBe(true)
+    expect(limpos.every((h) => h.registros['2026-11-01'])).toBe(true)
   })
 })

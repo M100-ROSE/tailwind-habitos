@@ -104,3 +104,52 @@ export function resumoSemana(habitos: Habito[], janela: string[]): { marcados: n
   const marcados = habitos.reduce((soma, h) => soma + frequenciaNaJanela(h, janela), 0)
   return { marcados, possiveis }
 }
+
+function dataDaChave(chave: string): Date {
+  const [ano, mes, dia] = chave.split('-').map(Number)
+  return new Date(ano, (mes ?? 1) - 1, dia ?? 1)
+}
+
+/** Maior sequência de dias consecutivos já registrada no histórico do hábito. */
+export function maiorSequencia(habito: Habito): number {
+  const chaves = Object.keys(habito.registros).sort()
+  let maior = 0
+  let atual = 0
+  let anterior = ''
+  for (const chave of chaves) {
+    if (anterior) {
+      const esperada = dataDaChave(anterior)
+      esperada.setDate(esperada.getDate() + 1)
+      atual = chaveData(esperada) === chave ? atual + 1 : 1
+    } else {
+      atual = 1
+    }
+    maior = Math.max(maior, atual)
+    anterior = chave
+  }
+  return maior
+}
+
+/** Altera a meta semanal de um hábito (limitada a 1–7), sem mutar a lista. */
+export function definirMeta(habitos: Habito[], id: string, meta: number): Habito[] {
+  const limitada = Math.min(7, Math.max(1, Math.round(meta) || 1))
+  return habitos.map((h) => (h.id === id ? { ...h, metaSemanal: limitada } : h))
+}
+
+/** Marca o dia informado em todos os hábitos (ex.: "marquei tudo hoje"). */
+export function marcarDiaEmTodos(habitos: Habito[], chave: string): Habito[] {
+  return habitos.map((h) =>
+    h.registros[chave] ? h : { ...h, registros: { ...h.registros, [chave]: true as const } },
+  )
+}
+
+/** Remove as marcações dos dias da janela (limpa a semana sem apagar o histórico). */
+export function limparJanela(habitos: Habito[], janela: string[]): Habito[] {
+  const dias = new Set(janela)
+  return habitos.map((h) => ({
+    ...h,
+    registros: Object.fromEntries(
+      Object.entries(h.registros).filter(([chave]) => !dias.has(chave)),
+    ) as Record<string, true>,
+  }))
+}

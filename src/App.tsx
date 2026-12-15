@@ -4,7 +4,11 @@ import {
   adicionarHabito,
   alternarEm,
   chaveData,
+  definirMeta,
   frequenciaNaJanela,
+  limparJanela,
+  maiorSequencia,
+  marcarDiaEmTodos,
   percentualMeta,
   removerHabito,
   resumoSemana,
@@ -110,6 +114,22 @@ export default function App() {
             Últimos 7 dias, até hoje ({chaveHoje})
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setHabitos((prev) => marcarDiaEmTodos(prev, chaveHoje))}
+            className="rounded-lg bg-teal-400 px-3 py-2 text-sm font-bold text-neutral-950 transition hover:bg-teal-300"
+          >
+            ✓ Marcar hoje em todos
+          </button>
+          <button
+            type="button"
+            onClick={() => setHabitos((prev) => limparJanela(prev, janela))}
+            className="rounded-lg border border-neutral-700 px-3 py-2 text-sm font-semibold text-neutral-300 transition hover:border-red-400 hover:text-red-300"
+          >
+            Limpar semana
+          </button>
+        </div>
       </section>
 
       <form
@@ -164,6 +184,7 @@ export default function App() {
             const feitos = frequenciaNaJanela(habito, janela)
             const pct = percentualMeta(habito, janela)
             const sequencia = sequenciaAtual(habito, hoje)
+            const recorde = maiorSequencia(habito)
             return (
               <li
                 key={habito.id}
@@ -175,8 +196,25 @@ export default function App() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-lg font-bold">{habito.nome}</h2>
-                    <p className="text-xs text-neutral-400">
-                      Meta: {habito.metaSemanal}x/semana · sequência: {sequencia} dia(s) 🔥
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400">
+                      <span>Meta:</span>
+                      <select
+                        value={habito.metaSemanal}
+                        onChange={(e) =>
+                          setHabitos((prev) => definirMeta(prev, habito.id, Number(e.target.value)))
+                        }
+                        aria-label={`Meta semanal de ${habito.nome}`}
+                        className="rounded-md border border-neutral-700 bg-black px-1 py-0.5 text-neutral-100"
+                      >
+                        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                          <option key={n} value={n}>
+                            {n}x/semana
+                          </option>
+                        ))}
+                      </select>
+                      <span>
+                        sequência: {sequencia} dia(s) 🔥 · recorde: {recorde} dia(s) 🏆
+                      </span>
                     </p>
                   </div>
                   <span className="text-sm font-semibold text-teal-300">
