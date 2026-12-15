@@ -143,6 +143,54 @@ export function marcarDiaEmTodos(habitos: Habito[], chave: string): Habito[] {
   )
 }
 
+/** Todas as chaves do mês da data informada ('yyyy-mm-dd'), do dia 1 ao último dia. */
+export function diasDoMes(data: Date): string[] {
+  const ano = data.getFullYear()
+  const mes = data.getMonth()
+  const ultimoDia = new Date(ano, mes + 1, 0).getDate()
+  return Array.from({ length: ultimoDia }, (_, i) => chaveData(new Date(ano, mes, i + 1)))
+}
+
+export interface ContagemDia {
+  chave: string
+  /** Quantos hábitos foram marcados nesse dia */
+  total: number
+}
+
+/** Quantos hábitos foram marcados em cada dia informado (para o heatmap mensal). */
+export function contagemPorDia(habitos: Habito[], dias: string[]): ContagemDia[] {
+  return dias.map((chave) => ({
+    chave,
+    total: habitos.filter((h) => h.registros[chave]).length,
+  }))
+}
+
+/** Nível de intensidade 0–4 de um dia no heatmap, conforme a fração de hábitos marcados. */
+export function nivelIntensidade(total: number, maximo: number): 0 | 1 | 2 | 3 | 4 {
+  if (maximo <= 0 || total <= 0) return 0
+  const fracao = total / maximo
+  if (fracao < 0.25) return 1
+  if (fracao < 0.5) return 2
+  if (fracao < 0.75) return 3
+  return 4
+}
+
+/** Texto de resumo da semana, pronto para copiar e colar onde quiser. */
+export function textoResumoSemana(habitos: Habito[], janela: string[], hoje: Date): string {
+  const linhas = ['🌱 Hábitos da Semana (M-1000)']
+  for (const habito of habitos) {
+    const feitos = frequenciaNaJanela(habito, janela)
+    const pct = percentualMeta(habito, janela)
+    linhas.push(
+      `${habito.icone} ${habito.nome}: ${feitos}/${habito.metaSemanal} (${pct}%) · sequência ${sequenciaAtual(habito, hoje)} dia(s)`,
+    )
+  }
+  const resumo = resumoSemana(habitos, janela)
+  const pctGeral = resumo.possiveis === 0 ? 0 : Math.round((resumo.marcados / resumo.possiveis) * 100)
+  linhas.push(`Total: ${resumo.marcados}/${resumo.possiveis} (${pctGeral}%)`)
+  return linhas.join('\n')
+}
+
 /** Remove as marcações dos dias da janela (limpa a semana sem apagar o histórico). */
 export function limparJanela(habitos: Habito[], janela: string[]): Habito[] {
   const dias = new Set(janela)

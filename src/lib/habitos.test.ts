@@ -4,15 +4,19 @@ import {
   adicionarHabito,
   alternarEm,
   chaveData,
+  contagemPorDia,
   definirMeta,
+  diasDoMes,
   frequenciaNaJanela,
   limparJanela,
   maiorSequencia,
   marcarDiaEmTodos,
+  nivelIntensidade,
   percentualMeta,
   removerHabito,
   resumoSemana,
   sequenciaAtual,
+  textoResumoSemana,
   ultimosDias,
   type Habito,
 } from './habitos'
@@ -124,5 +128,44 @@ describe('recorde, meta editável e ações em massa', () => {
     const limpos = limparJanela(comHistorico, ultimosDias(HOJE, 7))
     expect(limpos.every((h) => !h.registros['2026-12-15'])).toBe(true)
     expect(limpos.every((h) => h.registros['2026-11-01'])).toBe(true)
+  })
+})
+
+describe('mês, heatmap e texto de resumo', () => {
+  it('diasDoMes cobre o mês inteiro, incluindo fevereiro bissexto', () => {
+    const dezembro = diasDoMes(HOJE)
+    expect(dezembro).toHaveLength(31)
+    expect(dezembro[0]).toBe('2026-12-01')
+    expect(dezembro[dezembro.length - 1]).toBe('2026-12-31')
+    expect(diasDoMes(new Date(2028, 1, 10))).toHaveLength(29)
+    expect(diasDoMes(new Date(2026, 1, 10))).toHaveLength(28)
+  })
+
+  it('contagemPorDia agrega os hábitos marcados em cada dia', () => {
+    const dias = ['2026-12-14', '2026-12-15']
+    const lista = marcarDiaEmTodos(HABITOS_INICIAIS, '2026-12-15')
+    const contagem = contagemPorDia(lista, dias)
+    expect(contagem).toEqual([
+      { chave: '2026-12-14', total: 0 },
+      { chave: '2026-12-15', total: HABITOS_INICIAIS.length },
+    ])
+  })
+
+  it('nivelIntensidade vai de 0 a 4 conforme a fração marcada', () => {
+    expect(nivelIntensidade(0, 6)).toBe(0)
+    expect(nivelIntensidade(3, 0)).toBe(0)
+    expect(nivelIntensidade(1, 6)).toBe(1)
+    expect(nivelIntensidade(2, 6)).toBe(2)
+    expect(nivelIntensidade(4, 6)).toBe(3)
+    expect(nivelIntensidade(6, 6)).toBe(4)
+  })
+
+  it('textoResumoSemana traz cada hábito, o total e as sequências', () => {
+    const janela = ultimosDias(HOJE, 7)
+    const lista = marcarDiaEmTodos(HABITOS_INICIAIS, '2026-12-15')
+    const texto = textoResumoSemana(lista, janela, HOJE)
+    expect(texto).toContain('Hábitos da Semana')
+    expect(texto).toContain('Estudar física: 1/5 (20%)')
+    expect(texto).toContain(`Total: 6/${HABITOS_INICIAIS.length * 7}`)
   })
 })
