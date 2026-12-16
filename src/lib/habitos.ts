@@ -35,6 +35,57 @@ export function ultimosDias(hoje: Date, n: number): string[] {
   return dias
 }
 
+/**
+ * Últimas `n` chaves 'yyyy-mm-dd' terminando na chave informada (inclusive), antigas → recentes.
+ * Trabalha só com a string local + `new Date(ano, mes-1, dia)` (meia-noite local):
+ * nunca usa `toISOString()`/UTC, que deslocaria o dia conforme o fuso.
+ */
+export function janelaUltimosDias(chaveHoje: string, n: number): string[] {
+  const total = Math.max(0, Math.floor(n))
+  if (total <= 0) return []
+  const [ano, mes, dia] = chaveHoje.split('-').map(Number)
+  return Array.from({ length: total }, (_, i) =>
+    chaveData(new Date(ano ?? 1970, (mes ?? 1) - 1, (dia ?? 1) - (total - 1) + i)),
+  )
+}
+
+export interface TaxaConclusao {
+  marcados: number
+  dias: number
+  /** Percentual inteiro (0–100) de dias marcados na janela */
+  percentual: number
+}
+
+/** Taxa de conclusão nos últimos 30 dias (janela inclusiva terminando em `chaveHoje`). */
+export function taxaUltimos30Dias(habito: Habito, chaveHoje: string, dias = 30): TaxaConclusao {
+  const janela = janelaUltimosDias(chaveHoje, dias)
+  const marcados = frequenciaNaJanela(habito, janela)
+  return {
+    marcados,
+    dias: janela.length,
+    percentual: janela.length === 0 ? 0 : Math.round((marcados / janela.length) * 100),
+  }
+}
+
+export interface EstatisticasHabito {
+  sequenciaAtual: number
+  /** Melhor sequência histórica (recorde) */
+  melhorSequencia: number
+  marcadosUltimos30Dias: number
+  percentualUltimos30Dias: number
+}
+
+/** Estatísticas de um hábito: sequência atual, recorde histórico e taxa dos últimos 30 dias. */
+export function estatisticasHabito(habito: Habito, hoje: Date): EstatisticasHabito {
+  const taxa = taxaUltimos30Dias(habito, chaveData(hoje))
+  return {
+    sequenciaAtual: sequenciaAtual(habito, hoje),
+    melhorSequencia: maiorSequencia(habito),
+    marcadosUltimos30Dias: taxa.marcados,
+    percentualUltimos30Dias: taxa.percentual,
+  }
+}
+
 /** Alterna o registro de um dia (sem mutar o hábito original). */
 export function alternarRegistro(habito: Habito, chave: string): Habito {
   const registros = { ...habito.registros }
@@ -143,6 +194,78 @@ export function marcarDiaEmTodos(habitos: Habito[], chave: string): Habito[] {
   )
 }
 
+/**
+ * Alterna um dia em todos os hábitos (toggle do calendário consolidado):
+ * se todos já marcaram o dia, limpa o dia de todos; senão, marca em todos.
+ * Sem mutar a lista original.
+ */
+export function alternarDiaEmTodos(habitos: Habito[], chave: string): Habito[] {
+  if (habitos.length === 0) return habitos
+  if (!habitos.every((h) => h.registros[chave])) return marcarDiaEmTodos(habitos, chave)
+  return habitos.map((h) => {
+    const registros = { ...h.registros }
+    delete registros[chave]
+    return { ...h, registros }
+  })
+}
+
+/** Ano bissexto pela regra gregoriana (divisível por 4, exceto por 100 — salvo por 400). */
+export function ehBissexto(ano: number): boolean {
+  return (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0
+}
+
+/**
+ * Desloca um mês (mes 0–11, como `Date.getMonth()`) por `deslocamento` meses,
+ * normalizando a virada de ano: dez/2026 +1 → jan/2027; jan/2026 −1 → dez/2025.
+ */
+export function deslocarMes(
+  ano: number,
+  mes: number,
+  deslocamento: number,
+): { ano: number; mes: number } {
+  const total = ano * 12 + mes + deslocamento
+  const anoNormalizado = Math.floor(total / 12)
+  return { ano: anoNormalizado, mes: total - anoNormalizado * 12 }
+}
+
+/** Quantos dias tem o mês (mes 0–11; valores fora de 0–11 são normalizados). */
+export function diasNoMes(ano: number, mes: number): number {
+  const normalizado = deslocarMes(ano, mes, 0)
+  return new Date(normalizado.ano, normalizado.mes + 1, 0).getDate()
+}
+
+export interface CelulaCalendario {
+  /** Chave local 'yyyy-mm-dd' da célula */
+  chave: string
+  /** Dia do mês (1–31) da data da célula */
+  dia: number
+  /** Dia da semana: 0 = domingo … 6 = sábado */
+  diaSemana: number
+  /** true quando a célula é de outro mês (preenchimento da primeira/última semana) */
+  foraDoMes: boolean
+}
+
+/**
+ * Monta a grade de um mês (mes 0–11, como `Date.getMonth()`; fora dessa faixa é normalizado):
+ * semanas começando no domingo, com células do mês anterior/próximo completando a grade
+ * (total sempre múltiplo de 7). Datas locais via `new Date(ano, mes, dia)` — sem UTC.
+ */
+export function montarGradeMes(ano: number, mes: number): CelulaCalendario[] {
+  const { ano: anoNorm, mes: mesNorm } = deslocarMes(ano, mes, 0)
+  const primeiroDiaSemana = new Date(anoNorm, mesNorm, 1).getDay()
+  const totalDias = diasNoMes(anoNorm, mesNorm)
+  const totalCelulas = Math.ceil((primeiroDiaSemana + totalDias) / 7) * 7
+  return Array.from({ length: totalCelulas }, (_, i) => {
+    const data = new Date(anoNorm, mesNorm, 1 - primeiroDiaSemana + i)
+    return {
+      chave: chaveData(data),
+      dia: data.getDate(),
+      diaSemana: data.getDay(),
+      foraDoMes: data.getMonth() !== mesNorm,
+    }
+  })
+}
+
 /** Todas as chaves do mês da data informada ('yyyy-mm-dd'), do dia 1 ao último dia. */
 export function diasDoMes(data: Date): string[] {
   const ano = data.getFullYear()
@@ -181,8 +304,9 @@ export function textoResumoSemana(habitos: Habito[], janela: string[], hoje: Dat
   for (const habito of habitos) {
     const feitos = frequenciaNaJanela(habito, janela)
     const pct = percentualMeta(habito, janela)
+    const stats = estatisticasHabito(habito, hoje)
     linhas.push(
-      `${habito.icone} ${habito.nome}: ${feitos}/${habito.metaSemanal} (${pct}%) · sequência ${sequenciaAtual(habito, hoje)} dia(s)`,
+      `${habito.icone} ${habito.nome}: ${feitos}/${habito.metaSemanal} (${pct}%) · sequência ${stats.sequenciaAtual} dia(s) · recorde ${stats.melhorSequencia} dia(s) · últimos 30 dias: ${stats.percentualUltimos30Dias}% (${stats.marcadosUltimos30Dias}/30)`,
     )
   }
   const resumo = resumoSemana(habitos, janela)

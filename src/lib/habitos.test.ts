@@ -2,20 +2,28 @@ import { describe, expect, it } from 'vitest'
 import {
   HABITOS_INICIAIS,
   adicionarHabito,
+  alternarDiaEmTodos,
   alternarEm,
   chaveData,
   contagemPorDia,
   definirMeta,
+  deslocarMes,
   diasDoMes,
+  diasNoMes,
+  ehBissexto,
+  estatisticasHabito,
   frequenciaNaJanela,
+  janelaUltimosDias,
   limparJanela,
   maiorSequencia,
   marcarDiaEmTodos,
+  montarGradeMes,
   nivelIntensidade,
   percentualMeta,
   removerHabito,
   resumoSemana,
   sequenciaAtual,
+  taxaUltimos30Dias,
   textoResumoSemana,
   ultimosDias,
   type Habito,
@@ -166,6 +174,122 @@ describe('mês, heatmap e texto de resumo', () => {
     const texto = textoResumoSemana(lista, janela, HOJE)
     expect(texto).toContain('Hábitos da Semana')
     expect(texto).toContain('Estudar física: 1/5 (20%)')
+    expect(texto).toContain('recorde 1 dia(s)')
+    expect(texto).toContain('últimos 30 dias: 3% (1/30)')
     expect(texto).toContain(`Total: 6/${HABITOS_INICIAIS.length * 7}`)
+  })
+})
+
+describe('grade do calendário mensal (montarGradeMes)', () => {
+  it('fevereiro de ano comum tem 28 dias no mês, começando no domingo', () => {
+    const grade = montarGradeMes(2026, 1) // fev/2026: 1º foi domingo
+    const dentro = grade.filter((celula) => !celula.foraDoMes)
+    expect(grade.length % 7).toBe(0)
+    expect(dentro).toHaveLength(28)
+    expect(dentro[0]).toMatchObject({ chave: '2026-02-01', dia: 1, diaSemana: 0, foraDoMes: false })
+    expect(dentro[dentro.length - 1]?.chave).toBe('2026-02-28')
+    // células consecutivas avançam o dia da semana 0–6 (domingo → sábado)
+    grade.forEach((celula, i) => expect(celula.diaSemana).toBe(i % 7))
+  })
+
+  it('fevereiro bissexto tem 29 dias; regra de bissexto cobre 1900 (não) e 2000 (sim)', () => {
+    expect(ehBissexto(2028)).toBe(true)
+    expect(ehBissexto(2026)).toBe(false)
+    expect(ehBissexto(1900)).toBe(false)
+    expect(ehBissexto(2000)).toBe(true)
+    const grade = montarGradeMes(2028, 1)
+    expect(grade.filter((celula) => !celula.foraDoMes)).toHaveLength(29)
+    expect(grade.find((celula) => celula.chave === '2028-02-29')).toMatchObject({
+      dia: 29,
+      foraDoMes: false,
+    })
+  })
+
+  it('meses de 30 e 31 dias', () => {
+    expect(diasNoMes(2026, 3)).toBe(30) // abril
+    expect(montarGradeMes(2026, 3).filter((celula) => !celula.foraDoMes)).toHaveLength(30)
+    expect(diasNoMes(2026, 0)).toBe(31) // janeiro
+    expect(montarGradeMes(2026, 0).filter((celula) => !celula.foraDoMes)).toHaveLength(31)
+  })
+
+  it('células de fora do mês preenchem a primeira e a última semana', () => {
+    const grade = montarGradeMes(2026, 11) // dez/2026: dia 1 foi terça (2)
+    expect(grade.slice(0, 2).map((celula) => celula.chave)).toEqual(['2026-11-29', '2026-11-30'])
+    expect(grade.slice(0, 2).every((celula) => celula.foraDoMes)).toBe(true)
+    expect(grade[2]).toMatchObject({ chave: '2026-12-01', diaSemana: 2, foraDoMes: false })
+    expect(grade[grade.length - 1]).toMatchObject({ chave: '2027-01-02', foraDoMes: true })
+    expect(grade).toHaveLength(35)
+  })
+
+  it('virada de ano: deslocarMes e normalização (mês 12 = jan seguinte, mês −1 = dez anterior)', () => {
+    expect(deslocarMes(2026, 11, 1)).toEqual({ ano: 2027, mes: 0 })
+    expect(deslocarMes(2026, 0, -1)).toEqual({ ano: 2025, mes: 11 })
+    expect(deslocarMes(2026, 5, 7)).toEqual({ ano: 2027, mes: 0 })
+    expect(deslocarMes(2026, 5, -6)).toEqual({ ano: 2025, mes: 11 })
+    expect(montarGradeMes(2026, 12)).toEqual(montarGradeMes(2027, 0))
+    expect(montarGradeMes(2026, -1)).toEqual(montarGradeMes(2025, 11))
+    expect(montarGradeMes(2027, 0)[0]).toMatchObject({ chave: '2026-12-27', foraDoMes: true })
+  })
+})
+
+describe('janela por chave, taxa de 30 dias e estatísticas', () => {
+  it('janelaUltimosDias atravessa mês, ano e fevereiro bissexto pela string local', () => {
+    expect(janelaUltimosDias('2026-01-02', 3)).toEqual(['2025-12-31', '2026-01-01', '2026-01-02'])
+    expect(janelaUltimosDias('2028-03-01', 3)).toEqual(['2028-02-28', '2028-02-29', '2028-03-01'])
+    expect(janelaUltimosDias('2026-12-15', 30)[0]).toBe('2026-11-16')
+    expect(janelaUltimosDias('2026-12-15', 30)).toHaveLength(30)
+    expect(janelaUltimosDias('2026-12-15', 0)).toEqual([])
+  })
+
+  it('taxaUltimos30Dias conta só a janela inclusiva de 30 dias', () => {
+    const chaveHoje = '2026-12-15' // janela: 2026-11-16 … 2026-12-15
+    const habito: Habito = {
+      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      registros: {
+        '2026-11-15': true, // fora da janela (dia anterior ao início)
+        '2026-11-16': true, // primeiro dia da janela
+        '2026-12-01': true,
+        '2026-12-15': true, // hoje
+      },
+    }
+    expect(taxaUltimos30Dias(habito, chaveHoje)).toEqual({ marcados: 3, dias: 30, percentual: 10 })
+    expect(taxaUltimos30Dias({ ...habito, registros: {} }, chaveHoje)).toEqual({
+      marcados: 0, dias: 30, percentual: 0,
+    })
+    const todos = Object.fromEntries(
+      janelaUltimosDias(chaveHoje, 30).map((chave) => [chave, true]),
+    ) as Record<string, true>
+    expect(taxaUltimos30Dias({ ...habito, registros: todos }, chaveHoje).percentual).toBe(100)
+  })
+
+  it('estatisticasHabito traz sequência atual, recorde histórico e taxa de 30 dias', () => {
+    const habito: Habito = {
+      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      registros: {
+        '2026-11-01': true, '2026-11-02': true, '2026-11-03': true, '2026-11-04': true, // recorde de 4
+        '2026-12-13': true, '2026-12-14': true, '2026-12-15': true, // sequência atual de 3
+      },
+    }
+    expect(estatisticasHabito(habito, HOJE)).toEqual({
+      sequenciaAtual: 3,
+      melhorSequencia: 4,
+      marcadosUltimos30Dias: 3,
+      percentualUltimos30Dias: 10,
+    })
+  })
+
+  it('alternarDiaEmTodos marca todos se faltar um e limpa todos se todos já marcaram', () => {
+    const parcial: Habito[] = HABITOS_INICIAIS.map((h, i) =>
+      i === 0 ? { ...h, registros: { '2026-12-10': true as const } } : h,
+    )
+    const marcados = alternarDiaEmTodos(parcial, '2026-12-10')
+    expect(marcados.every((h) => h.registros['2026-12-10'])).toBe(true)
+    expect(parcial[1]?.registros['2026-12-10']).toBeUndefined() // não muta a lista original
+
+    const limpos = alternarDiaEmTodos(marcados, '2026-12-10')
+    expect(limpos.every((h) => !h.registros['2026-12-10'])).toBe(true)
+
+    const comOutroDia = alternarDiaEmTodos(marcados, '2026-12-09')
+    expect(comOutroDia.every((h) => h.registros['2026-12-09'] && h.registros['2026-12-10'])).toBe(true)
   })
 })
