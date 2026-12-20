@@ -46,7 +46,7 @@ describe('datas', () => {
 })
 
 describe('alternar, frequência e meta', () => {
-  const habito: Habito = { id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 4, registros: {} }
+  const habito: Habito = { id: 'x', nome: 'Teste', icone: '•', metaSemanal: 4, registros: {} }
 
   it('alterna o registro sem mutar o original', () => {
     const marcado = alternarEm([habito], 'x', '2026-12-15')[0]!
@@ -72,7 +72,7 @@ describe('sequência atual', () => {
   it('conta dias consecutivos terminando hoje', () => {
     const janela = ultimosDias(HOJE, 7)
     const habito: Habito = {
-      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      id: 'x', nome: 'Teste', icone: '•', metaSemanal: 7,
       registros: { [janela[6]!]: true, [janela[5]!]: true, [janela[4]!]: true },
     }
     expect(sequenciaAtual(habito, HOJE)).toBe(3)
@@ -81,24 +81,24 @@ describe('sequência atual', () => {
   it('hoje ainda não marcado: sequência conta até ontem', () => {
     const janela = ultimosDias(HOJE, 7)
     const habito: Habito = {
-      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      id: 'x', nome: 'Teste', icone: '•', metaSemanal: 7,
       registros: { [janela[5]!]: true, [janela[4]!]: true },
     }
     expect(sequenciaAtual(habito, HOJE)).toBe(2)
   })
 
   it('sem registros recientes, sequência é zero', () => {
-    const habito: Habito = { id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7, registros: {} }
+    const habito: Habito = { id: 'x', nome: 'Teste', icone: '•', metaSemanal: 7, registros: {} }
     expect(sequenciaAtual(habito, HOJE)).toBe(0)
   })
 })
 
 describe('adicionar, remover e resumo', () => {
   it('adiciona com nome limpo e meta limitada a 1–7', () => {
-    const nova = adicionarHabito(HABITOS_INICIAIS, '  Meditar  ', '🧘', 99, 'novo')
+    const nova = adicionarHabito(HABITOS_INICIAIS, '  Meditar  ', 'M', 99, 'novo')
     expect(nova).toHaveLength(HABITOS_INICIAIS.length + 1)
     expect(nova[nova.length - 1]).toMatchObject({ nome: 'Meditar', metaSemanal: 7 })
-    expect(adicionarHabito(HABITOS_INICIAIS, '   ', '⭐', 3, 'vazio')).toBe(HABITOS_INICIAIS)
+    expect(adicionarHabito(HABITOS_INICIAIS, '   ', '•', 3, 'vazio')).toBe(HABITOS_INICIAIS)
   })
 
   it('remove por id e resume a semana', () => {
@@ -112,7 +112,7 @@ describe('adicionar, remover e resumo', () => {
 describe('recorde, meta editável e ações em massa', () => {
   it('maior sequência considera o histórico inteiro, com quebras', () => {
     const habito: Habito = {
-      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      id: 'x', nome: 'Teste', icone: '•', metaSemanal: 7,
       registros: {
         '2026-12-01': true, '2026-12-02': true, '2026-12-03': true,
         '2026-12-10': true, '2026-12-11': true,
@@ -244,7 +244,7 @@ describe('janela por chave, taxa de 30 dias e estatísticas', () => {
   it('taxaUltimos30Dias conta só a janela inclusiva de 30 dias', () => {
     const chaveHoje = '2026-12-15' // janela: 2026-11-16 … 2026-12-15
     const habito: Habito = {
-      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      id: 'x', nome: 'Teste', icone: '•', metaSemanal: 7,
       registros: {
         '2026-11-15': true, // fora da janela (dia anterior ao início)
         '2026-11-16': true, // primeiro dia da janela
@@ -264,7 +264,7 @@ describe('janela por chave, taxa de 30 dias e estatísticas', () => {
 
   it('estatisticasHabito traz sequência atual, recorde histórico e taxa de 30 dias', () => {
     const habito: Habito = {
-      id: 'x', nome: 'Teste', icone: '⭐', metaSemanal: 7,
+      id: 'x', nome: 'Teste', icone: '•', metaSemanal: 7,
       registros: {
         '2026-11-01': true, '2026-11-02': true, '2026-11-03': true, '2026-11-04': true, // recorde de 4
         '2026-12-13': true, '2026-12-14': true, '2026-12-15': true, // sequência atual de 3

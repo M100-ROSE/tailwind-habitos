@@ -51,7 +51,7 @@ const CLASSES_INTENSIDADE = [
 export default function App() {
   const [habitos, setHabitos] = useState<Habito[]>(carregarHabitos)
   const [novoNome, setNovoNome] = useState('')
-  const [novoIcone, setNovoIcone] = useState('⭐')
+  const [novoIcone, setNovoIcone] = useState('•')
   const [novaMeta, setNovaMeta] = useState(4)
   const [hoje] = useState(() => new Date())
   const [visao, setVisao] = useState<'semana' | 'mes'>('semana')
@@ -131,7 +131,7 @@ export default function App() {
     if (nova.length > antes) {
       setHabitos(nova)
       setNovoNome('')
-      setNovoIcone('⭐')
+      setNovoIcone('•')
       setNovaMeta(4)
     }
   }
@@ -142,7 +142,7 @@ export default function App() {
         <p className="text-xs font-bold tracking-[0.2em] text-teal-300 uppercase">
           React · Tailwind CSS · Vite
         </p>
-        <h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">Hábitos da Semana 🌱</h1>
+        <h1 className="mt-2 text-4xl font-extrabold sm:text-5xl">Hábitos da Semana</h1>
         <p className="mt-3 max-w-2xl leading-relaxed text-neutral-400">
           Um rastreador de hábitos feito com <strong className="text-neutral-100">React + Tailwind CSS</strong>:
           marque os dias em que cumpriu cada hábito, veja sequência, recorde e taxa dos últimos 30 dias,
@@ -239,12 +239,12 @@ export default function App() {
         className="mb-6 grid grid-cols-[3.5rem_1fr] gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4 sm:grid-cols-[3.5rem_1fr_7rem_auto]"
       >
         <label className="flex flex-col gap-1 text-xs text-neutral-400">
-          Ícone
+          Símbolo
           <input
             value={novoIcone}
             onChange={(e) => setNovoIcone(e.target.value)}
             maxLength={2}
-            aria-label="Ícone do hábito"
+            aria-label="Símbolo do hábito"
             className="w-full rounded-lg border border-neutral-700 bg-black px-2 py-2 text-center text-lg text-neutral-100"
           />
         </label>
@@ -282,7 +282,7 @@ export default function App() {
           className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4 sm:p-5"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">🗓️ {tituloMes}</h2>
+            <h2 className="text-xl font-bold">{tituloMes}</h2>
             <div className="flex gap-2" role="group" aria-label="Navegação do calendário">
               <button
                 type="button"
@@ -479,8 +479,8 @@ export default function App() {
                         ))}
                       </select>
                       <span>
-                        sequência: {stats.sequenciaAtual} dia(s) 🔥 · recorde: {stats.melhorSequencia} dia(s) 🏆 ·
-                        últimos 30 dias: {stats.percentualUltimos30Dias}% ({stats.marcadosUltimos30Dias}/30) 📅
+                        sequência: {stats.sequenciaAtual} dia(s) · recorde: {stats.melhorSequencia} dia(s) ·
+                        últimos 30 dias: {stats.percentualUltimos30Dias}% ({stats.marcadosUltimos30Dias}/30)
                       </span>
                     </p>
                   </div>
