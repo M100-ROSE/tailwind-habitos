@@ -1,9 +1,35 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+
+  --color-neutral-950: #0c0c0c;
+  --color-neutral-900: #151515;
+  --color-neutral-800: #262626;
+  --color-neutral-700: #333333;
+  --color-neutral-600: #595959;
+  --color-neutral-500: #9d9b95;
+  --color-neutral-400: #b5b3ad;
+  --color-neutral-300: #d6d4ce;
+  --color-neutral-100: #f4f2ec;
+
+  --color-teal-50: #fff4cc;
+  --color-teal-100: #ffe9a3;
+  --color-teal-300: #ffe066;
+  --color-teal-400: #ffd24d;
+  --color-teal-500: #ffc61a;
+  --color-teal-700: #8a6a0a;
+  --color-teal-900: #3d2f05;
+}
+
+:root {
+  color-scheme: dark;
 }
 
 body {
   @apply bg-neutral-950 text-neutral-100 antialiased;
+}
+
+h1, h2, h3 {
+  font-family: "Syne", "Arial Black", sans-serif;
 }
